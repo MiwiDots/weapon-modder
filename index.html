@@ -1,0 +1,725 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Weapon Modder</title>
+<style>
+  :root {
+    --bg: #14161a; --panel: #1c1f25; --panel2: #232730; --line: #313744; --text: #e4e6ea; --muted: #8e96a5;
+    --accent: #d9a441; --good: #6fcf7f; --bad: #e5736b; --blue: #6fa8dc;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 "Segoe UI", system-ui, sans-serif; }
+  header { display: flex; align-items: center; gap: 14px; padding: 12px 20px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  header h1 { font-size: 18px; margin: 0; letter-spacing: .04em; text-transform: uppercase; }
+  header h1 span { color: var(--accent); }
+  #status { color: var(--muted); font-size: 13px; margin-left: auto; }
+  main { display: grid; grid-template-columns: 340px 1fr; gap: 16px; padding: 16px 20px; align-items: start; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 14px; }
+  .panel h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 16px 0 8px; }
+  .panel h2:first-child { margin-top: 0; }
+  label { display: block; font-size: 12px; color: var(--muted); margin: 8px 0 3px; }
+  select, input[type=text], input[type=number], button {
+    width: 100%; background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 7px 8px; font: inherit;
+  }
+  select:focus, input:focus, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  button { cursor: pointer; width: auto; white-space: nowrap; }
+  button:hover { border-color: var(--accent); }
+  .row { display: flex; gap: 8px; align-items: center; }
+  .row > * { flex: 1; }
+  .slider { display: grid; grid-template-columns: 70px 1fr 28px; gap: 8px; align-items: center; margin: 6px 0; }
+  .slider span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chips button { padding: 4px 10px; font-size: 12px; border-radius: 999px; }
+  .chips button.active { border-color: var(--accent); color: var(--accent); }
+  .check { display: flex; align-items: center; gap: 8px; margin: 6px 0; color: var(--text); font-size: 13px; }
+  .check input { width: auto; accent-color: var(--accent); }
+  .tabs { display: flex; gap: 4px; margin-bottom: 12px; }
+  .tabs button { border-radius: 6px 6px 0 0; border-bottom: 2px solid transparent; background: none; border-color: transparent; color: var(--muted); padding: 8px 14px; }
+  .tabs button.active { color: var(--text); border-bottom-color: var(--accent); }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 12px; }
+  .tile { background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+  .tile .k { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+  .tile .v { font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .tile .d { font-size: 12px; color: var(--muted); }
+  .good { color: var(--good); } .bad { color: var(--bad); } .muted { color: var(--muted); }
+  .note { font-size: 12px; color: var(--muted); margin: 6px 0 12px; }
+  .warn { background: #3a2a1c; border: 1px solid #6b4a22; color: #f0c78a; padding: 8px 10px; border-radius: 6px; margin-bottom: 12px; }
+  .tablewrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+  td.name { white-space: normal; min-width: 240px; }
+  th { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; }
+  th.sort { cursor: pointer; } th.sort:hover { color: var(--text); }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  td a { color: var(--text); text-decoration: none; } td a:hover { color: var(--accent); }
+  .slot { color: var(--muted); font-size: 12px; }
+  .tag { display: inline-block; font-size: 10px; text-transform: uppercase; letter-spacing: .05em; padding: 1px 6px; border-radius: 4px; border: 1px solid var(--blue); color: var(--blue); margin-left: 6px; }
+  .tree { color: var(--line); }
+  .hidden { display: none; }
+  footer { padding: 4px 20px 20px; color: var(--muted); font-size: 12px; }
+  footer a { color: var(--muted); } footer a:hover { color: var(--accent); }
+  button.bl { padding: 1px 8px; font-size: 12px; color: var(--muted); }
+  button.bl:hover { color: var(--bad); border-color: var(--bad); }
+  .blitem { display: flex; align-items: center; gap: 8px; padding: 3px 0; font-size: 13px; }
+  .blitem span { flex: 1; }
+  tr.blocked td { opacity: .45; }
+  tr.blocked td:last-child { opacity: 1; }
+  .saved { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .saved img { width: 110px; height: 44px; object-fit: contain; flex: 0 0 auto; }
+  .saved .info { flex: 1; min-width: 200px; }
+  .saved .info b { font-size: 15px; }
+  .saved .acts { display: flex; gap: 6px; flex-wrap: wrap; }
+  .saverow { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .saverow input { flex: 1; min-width: 180px; }
+  .banner { background: #1f2a38; border: 1px solid #34506e; color: #b9d4ee; padding: 8px 10px; border-radius: 6px; margin-bottom: 12px; }
+  .favrow { display: flex; gap: 6px; }
+  .favrow select { flex: 1; min-width: 0; }
+  .favrow button { flex: 0 0 38px; padding: 0; font-size: 16px; }
+  .favrow button.on { color: var(--accent); border-color: var(--accent); }
+  .favrow button:disabled { opacity: .35; cursor: default; }
+  #weaponList { margin-top: 6px; max-height: 340px; overflow-y: auto; border: 1px solid var(--line); border-radius: 6px; background: var(--panel2); }
+  #weaponList details { border-bottom: 1px solid var(--line); }
+  #weaponList details:last-child { border-bottom: 0; }
+  #weaponList summary { cursor: pointer; padding: 7px 10px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); user-select: none; }
+  #weaponList summary:hover, #weaponList details[open] > summary { color: var(--text); }
+  #weaponList summary .cnt { float: right; }
+  #weaponList button.w { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; background: none; border: 0; border-radius: 0; padding: 4px 10px; white-space: normal; font-size: 13px; }
+  #weaponList button.w:hover { background: var(--panel); }
+  #weaponList button.w.sel { background: #3a3120; color: var(--accent); }
+  #weaponList button.w img { width: 72px; height: 28px; object-fit: contain; flex: 0 0 auto; }
+  .ico { width: 44px; height: 30px; object-fit: contain; vertical-align: middle; margin-right: 8px; }
+  .hero { display: flex; align-items: center; gap: 16px; margin-bottom: 12px; }
+  .hero img { max-width: 300px; max-height: 110px; object-fit: contain; }
+  .hero .t { font-size: 17px; font-weight: 600; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Weapon <span>Modder</span></h1>
+  <div class="row" style="flex:0 0 auto">
+    <select id="mode" style="width:auto" title="Spielmodus">
+      <option value="regular">PvP</option>
+      <option value="pvp-season">PvP Season</option>
+      <option value="pve">PvE</option>
+    </select>
+    <button id="reload" title="Daten neu von json.tarkov.dev laden">Daten neu laden</button>
+  </div>
+  <div id="status">Lade Daten …</div>
+</header>
+
+<main>
+  <section class="panel" id="controls">
+    <h2>Waffe</h2>
+    <input type="text" id="weaponFilter" placeholder="Suchen, z. B. M4A1" autocomplete="off">
+    <div id="weaponList"></div>
+
+    <h2>Ziel</h2>
+    <div class="chips" id="presets">
+      <button data-p="1,0,0">Min. Recoil</button>
+      <button data-p="1,1,0">Ausgewogen</button>
+      <button data-p="0,1,0">Max. Ergo (ADS)</button>
+      <button data-p="1,1,1">Leicht &amp; ausgewogen</button>
+      <button data-p="0.4,1,1" title="Wenig Wackeln beim Zielen: Ergo und Gewicht zuerst, Recoil danach">Long Range (ruhig)</button>
+    </div>
+    <div class="slider"><span>Recoil</span><input type="range" id="wR" min="0" max="10" step="0.5" value="5"><span id="wRv"></span></div>
+    <div class="slider"><span>Ergo</span><input type="range" id="wE" min="0" max="10" step="0.5" value="5"><span id="wEv"></span></div>
+    <div class="slider"><span>Gewicht</span><input type="range" id="wG" min="0" max="10" step="0.5" value="0"><span id="wGv"></span></div>
+    <div class="note">Gewichtung: 1 % Recoil ≙ 1 Ergo-Punkt ≙ 100 g. Höherer Regler = wichtiger.</div>
+    <div class="row">
+      <div><label for="minErgo">Ergo mindestens</label><input type="number" id="minErgo" min="0" max="150" step="1" placeholder="aus"></div>
+      <div><label for="maxWeight">Gewicht höchstens (kg)</label><input type="number" id="maxWeight" min="0" max="30" step="0.1" placeholder="aus"></div>
+    </div>
+    <div class="note">Feste Grenzen: Der Build hält sie ein, danach zählen die Regler. Leer = aus.</div>
+
+    <h2>Pflicht-Attachments</h2>
+    <label for="sight">Visier / Scope (passende Mounts werden automatisch gesucht)</label>
+    <div class="favrow"><select id="sight"></select><button id="favSight" data-kind="sight">☆</button></div>
+    <label for="tactical">Laser / Lampe</label>
+    <div class="favrow"><select id="tactical"></select><button id="favTactical" data-kind="tactical">☆</button></div>
+    <label for="foregrip">Foregrip</label>
+    <div class="favrow"><select id="foregrip"></select><button id="favForegrip" data-kind="foregrip">☆</button></div>
+    <label for="suppressor">Schalldämpfer</label>
+    <select id="suppressor">
+      <option value="any">Egal (nur wenn er sich lohnt)</option>
+      <option value="require">Pflicht</option>
+      <option value="forbid">Keiner</option>
+    </select>
+    <label for="bipod">Zweibein (stärkstes Mittel gegen Wackeln, wenn aufgestellt)</label>
+    <select id="bipod">
+      <option value="any">Egal (nur wenn es sich lohnt)</option>
+      <option value="require">Pflicht</option>
+      <option value="forbid">Keins</option>
+    </select>
+    <label for="magazine">Magazin</label>
+    <select id="magazine"></select>
+    <label for="ammo">Munition (Recoil, Streuung, Gewicht im Magazin)</label>
+    <select id="ammo"></select>
+    <label for="magMalf">Störanfälligkeit bei „Bestes Magazin“ (Ladefehler)</label>
+    <select id="magMalf">
+      <option value="">Egal</option>
+      <option value="0.05">höchstens 0.05 (sehr zuverlässig)</option>
+      <option value="0.1">höchstens 0.10</option>
+      <option value="0.2">höchstens 0.20</option>
+    </select>
+
+    <h2>Verfügbarkeit</h2>
+    <label class="check"><input type="checkbox" id="avEnabled" checked> Nur kaufbare Teile verwenden</label>
+    <div class="row">
+      <div><label for="avLL">Alle Händler bis Level</label>
+        <select id="avLL"><option>1</option><option>2</option><option>3</option><option selected>4</option></select></div>
+      <div><label class="check" style="margin-top:22px"><input type="checkbox" id="avFlea" checked> Flohmarkt</label></div>
+    </div>
+    <label class="check"><input type="checkbox" id="avTasks" checked> Quest-Freischaltungen erlaubt</label>
+    <label class="check" title="Teile, die es bei Händlern nur bei Ref gegen GP-Coins gibt (Arena). Gilt auch, wenn sie im Flohmarkt auftauchen."><input type="checkbox" id="avNoArena"> Arena-Teile ausschließen (nur über Ref)</label>
+    <details id="traderDetails" style="margin-top:8px">
+      <summary style="cursor:pointer;color:var(--muted);font-size:12px">Level pro Händler einstellen</summary>
+      <div id="traderLevels" style="margin-top:6px"></div>
+      <div class="note" style="margin-bottom:0">„Alle Händler bis Level“ oben setzt alle auf einmal.</div>
+    </details>
+
+    <h2>Blacklist</h2>
+    <details id="blackDetails">
+      <summary style="cursor:pointer;color:var(--muted);font-size:12px" id="blackSummary">Gesperrte Teile (0)</summary>
+      <div id="blackList" style="margin-top:6px"></div>
+    </details>
+    <div class="note" style="margin-bottom:0">Sperren: Häkchen „Für Builds sperren“ im Tab „Alle Mods“ oder ✕ in der Build-Tabelle. Gilt für alle Waffen.</div>
+  </section>
+
+  <section class="panel">
+    <div class="tabs">
+      <button data-tab="build" class="active">Build</button>
+      <button data-tab="mods">Alle Mods</button>
+      <button data-tab="saved" id="savedTabBtn">Gespeichert</button>
+    </div>
+
+    <div id="tab-build">
+      <div id="buildOut"><div class="note">Daten werden geladen …</div></div>
+    </div>
+
+    <div id="tab-mods" class="hidden">
+      <div class="row" style="margin-bottom:10px">
+        <select id="modCat"></select>
+        <input type="text" id="modSearch" placeholder="Mod suchen …">
+      </div>
+      <div class="note" id="modCount"></div>
+      <div class="tablewrap"><table id="modTable"></table></div>
+    </div>
+    <div id="tab-saved" class="hidden"><div id="savedOut"></div></div>
+  </section>
+</main>
+<footer>Weapon Modder v0.1.0 (Testversion) · Daten und Bilder: <a href="https://tarkov.dev" target="_blank" rel="noopener">tarkov.dev</a> · Inoffizielles Fan-Tool, nicht mit Battlestate Games verbunden · <a href="https://github.com/MiwiDots/weapon-modder/issues" target="_blank" rel="noopener">Feedback / Fehler melden</a></footer>
+
+<script src="builder.js"></script>
+<script>
+(function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const fmtRub = (n) => (n ? Math.round(n).toLocaleString('de-DE') + ' ₽' : '–');
+  const fmtPct = (x) => (x ? (x > 0 ? '+' : '') + Math.round(x * 100) + ' %' : '0 %');
+  const fmtNum = (x) => (x > 0 ? '+' : '') + (Math.round(x * 100) / 100);
+  const DEFAULT_WEAPON = '5447a9cd4bdc2dbd208b4567'; // M4A1
+
+  let db = null, an = null, lastRes = null, curWeapon = null;
+  const openCats = new Set();
+  const img = (src, cls) => (src ? '<img class="' + cls + '" loading="lazy" alt="" src="' + esc(src) + '" onerror="this.style.visibility=&quot;hidden&quot;">' : '');
+  let modSort = { key: 'rec', dir: 1 };
+  const store = {
+    get() { try { return JSON.parse(localStorage.getItem('weaponModder') || '{}'); } catch (e) { return {}; } },
+    set(v) { try { localStorage.setItem('weaponModder', JSON.stringify(v)); } catch (e) { /* egal */ } },
+  };
+  const saved = store.get();
+  // Globale Favoriten (gelten für alle Waffen)
+  const favs = (() => { try { return Object.assign({ sight: [], tactical: [], foregrip: [] }, JSON.parse(localStorage.getItem('weaponModderFavs') || '{}')); } catch (e) { return { sight: [], tactical: [], foregrip: [] }; } })();
+  const saveFavs = () => { try { localStorage.setItem('weaponModderFavs', JSON.stringify(favs)); } catch (e) { /* egal */ } };
+  const favOpts = (groups, kind) => {
+    const list = groups.flatMap((g) => g.items).filter((it) => favs[kind].includes(it.id));
+    if (!list.length) return '';
+    let h = '<optgroup label="★ Favoriten">';
+    if (list.length > 1) h += '<option value="fav">Bestes aus Favoriten (' + list.length + ')</option>';
+    for (const it of list) h += '<option value="id:' + it.id + '">★ ' + esc(it.name) + '</option>';
+    return h + '</optgroup>';
+  };
+  // Gespeicherte Builds (Momentaufnahme der Teile + die Einstellungen dazu)
+  let builds = (() => { try { const b = JSON.parse(localStorage.getItem('weaponModderBuilds') || '[]'); return Array.isArray(b) ? b : []; } catch (e) { return []; } })();
+  const saveBuilds = () => { try { localStorage.setItem('weaponModderBuilds', JSON.stringify(builds)); return true; } catch (e) { return false; } };
+  const updateFavButtons = () => {
+    for (const [btn, kind] of [['favSight', 'sight'], ['favTactical', 'tactical'], ['favForegrip', 'foregrip']]) {
+      const v = $(kind).value, isItem = v.startsWith('id:'), on = isItem && favs[kind].includes(v.slice(3));
+      $(btn).disabled = !isItem;
+      $(btn).textContent = on ? '★' : '☆';
+      $(btn).classList.toggle('on', on);
+      $(btn).title = !isItem ? 'Erst ein konkretes Teil auswählen' : on ? 'Aus den Favoriten entfernen' : 'Als Favorit merken (gilt für alle Waffen)';
+    }
+  };
+  const hashWeapon = () => { const m = /weapon=([0-9a-f]+)/.exec(location.hash); return m && m[1]; };
+
+  async function load(force) {
+    const mode = $('mode').value;
+    $('status').textContent = 'Lade Daten von json.tarkov.dev …';
+    try {
+      const opt = force ? { cache: 'reload' } : {};
+      const [raw, en] = await Promise.all([
+        fetch('https://json.tarkov.dev/' + mode + '/items', opt).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }),
+        fetch('https://json.tarkov.dev/' + mode + '/items_en', opt).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }),
+      ]);
+      let barters = null; // Ref-Angebote (Arena); ohne sie läuft alles, nur ohne Ref
+      try { barters = await fetch('https://json.tarkov.dev/' + mode + '/barters', opt).then((r) => (r.ok ? r.json() : null)); } catch (e) { /* optional */ }
+      db = Builder.prepare(raw, en, barters);
+      fillTraders();
+      $('status').textContent = Object.keys(db.items).length.toLocaleString('de-DE') + ' Items · ' + db.weapons.length + ' Waffen · geladen ' + new Date().toLocaleTimeString('de-DE') + (db.hasBarters ? '' : ' · Ref-Angebote nicht geladen');
+      fillWeapons();
+      const want = [curWeapon, hashWeapon(), store.get().weapon, DEFAULT_WEAPON].find((id) => id && db.weapons.some((w) => w.id === id));
+      selectWeapon(want, true);
+    } catch (e) {
+      $('status').textContent = 'Fehler beim Laden';
+      $('buildOut').innerHTML = '<div class="warn">Daten konnten nicht geladen werden: ' + esc(e.message) + '. Internetverbindung prüfen und „Daten neu laden“ klicken.</div>';
+    }
+  }
+
+  // Blacklist: gesperrte Teile (global, mit Namen für die Anzeige)
+  let blacklist = (() => { try { const b = JSON.parse(localStorage.getItem('weaponModderBlacklist') || '[]'); return Array.isArray(b) ? b : []; } catch (e) { return []; } })();
+  const isBlack = (id) => blacklist.some((b) => b.id === id);
+  function renderBlack() {
+    $('blackSummary').textContent = 'Gesperrte Teile (' + blacklist.length + ')';
+    $('blackList').innerHTML = blacklist.length
+      ? blacklist.map((b) => '<div class="blitem"><span>' + esc(b.name) + '</span><button class="bl" data-unbl="' + esc(b.id) + '" title="Wieder erlauben">↩</button></div>').join('') +
+        '<button id="blackClear" style="margin-top:6px;font-size:12px">Alle wieder erlauben</button>'
+      : '<div class="note" style="margin:0">Noch nichts gesperrt.</div>';
+  }
+  function setBlack(id, on) {
+    if (on && !isBlack(id)) {
+      const nd = an && an.mods.find((m) => m.id === id);
+      blacklist.push({ id, name: nd ? nd.name : (db && db.items[id] ? db.t(db.items[id].name) : id) });
+    } else if (!on) blacklist = blacklist.filter((b) => b.id !== id);
+    try { localStorage.setItem('weaponModderBlacklist', JSON.stringify(blacklist)); } catch (e) { /* egal */ }
+    renderBlack();
+    if (on) $('blackDetails').open = true;
+    compute(); renderMods();
+  }
+
+  function fillTraders() {
+    const st = store.get().traderLL || {};
+    let h = '';
+    for (const t of db.traders) {
+      const v = st[t.id] != null ? +st[t.id] : +$('avLL').value;
+      h += '<div class="slider" style="grid-template-columns:1fr 120px"><span>' + esc(t.name) + '</span><select data-trader="' + t.id + '">' +
+        [0, 1, 2, 3, 4].map((l) => '<option value="' + l + '"' + (l === v ? ' selected' : '') + '>' + (l ? 'Level ' + l : 'gesperrt') + '</option>').join('') + '</select></div>';
+    }
+    $('traderLevels').innerHTML = h;
+  }
+  const readTraderLL = () => { const m = {}; document.querySelectorAll('#traderLevels select').forEach((s) => { m[s.dataset.trader] = +s.value; }); return m; };
+  const setTraderLL = (map) => { if (!map) return; document.querySelectorAll('#traderLevels select').forEach((s) => { if (map[s.dataset.trader] != null) s.value = map[s.dataset.trader]; }); };
+
+  function fillWeapons() {
+    const q = $('weaponFilter').value.trim().toLowerCase();
+    const groups = new Map();
+    for (const w of db.weapons) {
+      if (q && !(w.name.toLowerCase().includes(q) || w.shortName.toLowerCase().includes(q))) continue;
+      if (!groups.has(w.category)) groups.set(w.category, []);
+      groups.get(w.category).push(w);
+    }
+    let h = '';
+    for (const [cat, list] of groups) {
+      h += '<details data-cat="' + esc(cat) + '"' + (q || openCats.has(cat) ? ' open' : '') + '><summary>' + esc(cat) + '<span class="cnt">' + list.length + '</span></summary>';
+      for (const w of list) h += '<button class="w' + (w.id === curWeapon ? ' sel' : '') + '" data-id="' + w.id + '" title="' + esc(w.name) + '">' + img(w.icon, '') + '<span>' + esc(w.shortName) + '</span></button>';
+      h += '</details>';
+    }
+    $('weaponList').innerHTML = h || '<div class="note" style="padding:8px 10px;margin:0">Keine Waffe gefunden.</div>';
+    return [...groups.values()].flat();
+  }
+
+  function selectWeapon(id, restore) {
+    curWeapon = id;
+    const prev = { ammo: $('ammo').value, hadAmmo: $('ammo').options.length > 0, sight: $('sight').value, tactical: $('tactical').value, foregrip: $('foregrip').value, magMalf: $('magMalf').value, ammo: $('ammo').value, foregrip: $('foregrip').value, magazine: $('magazine').value };
+    const cw = db.weapons.find((x) => x.id === id);
+    if (restore && cw) openCats.add(cw.category);
+    fillWeapons();
+    if (restore) { const sel = $('weaponList').querySelector('.sel'); if (sel) sel.scrollIntoView({ block: 'nearest' }); }
+    an = Builder.analyze(db, id);
+    const groupOpts = (groups, bestPrefix) => {
+      let h = '';
+      if (groups.length) {
+        h += '<optgroup label="Automatisch">';
+        for (const g of groups) h += '<option value="cat:' + g.cat + '">' + bestPrefix + esc(g.name) + ' (' + g.items.length + ')</option>';
+        h += '</optgroup>';
+      }
+      for (const g of groups) {
+        h += '<optgroup label="' + esc(g.name) + '">';
+        for (const it of g.items) h += '<option value="id:' + it.id + '">' + esc(it.name) + '</option>';
+        h += '</optgroup>';
+      }
+      return h;
+    };
+    $('sight').innerHTML = '<option value="">Kein Visier einrechnen</option>' + favOpts(an.sights, 'sight') + groupOpts(an.sights, 'Bestes aus: ');
+    $('tactical').innerHTML = '<option value="">Nichts einrechnen</option>' +
+      (an.tacticals.length ? '<option value="any">Bestes Gerät (egal welches)</option>' : '') + favOpts(an.tacticals, 'tactical') + groupOpts(an.tacticals, 'Bestes aus: ');
+    $('foregrip').innerHTML = '<option value="">Egal (bestes für die Werte)</option><option value="none">Keiner</option>' + favOpts(an.foregrips, 'foregrip') +
+      an.foregrips.map((g) => '<optgroup label="' + esc(g.name) + '">' + g.items.map((it) => '<option value="id:' + it.id + '">' + esc(it.name) + '</option>').join('') + '</optgroup>').join('');
+    let mh = '<option value="">Nicht einrechnen</option>';
+    if (an.magazines.length) {
+      const caps = [...new Set(an.magazines.map((m) => m.capacity))].sort((a, b) => a - b);
+      mh += '<optgroup label="Automatisch">';
+      for (const c of caps) mh += '<option value="auto:' + c + '">Bestes mit mind. ' + c + ' Schuss</option>';
+      mh += '</optgroup><optgroup label="Magazine">';
+      for (const m of an.magazines) mh += '<option value="id:' + m.id + '">' + m.capacity + ' – ' + esc(m.name) + ' · Störwert ' + m.malf + '</option>';
+      mh += '</optgroup>';
+    }
+    $('magazine').innerHTML = mh;
+    const pm = (x) => (x > 0 ? '+' : '') + Math.round(x * 100) + ' %';
+    $('ammo').innerHTML = '<option value="">Nicht einrechnen</option>' + an.ammo.map((a) => '<option value="' + a.id + '">' + esc(a.name) + ' · Recoil ' + pm(a.rec) + ' · Präzision ' + pm(a.acc) + ' · ' + Math.round(a.weight * 1000) + ' g</option>').join('');
+    // Beim Start gespeicherte Auswahl, beim Waffenwechsel die bisherige Auswahl übernehmen (falls für die Waffe verfügbar)
+    const keep = restore ? store.get() : prev;
+    // Munition: gespeicherte/bisherige Wahl, wenn sie zur Waffe passt – sonst die Standardmunition der Waffe
+    const wantAmmo = restore ? keep.ammo : (prev.hadAmmo ? prev.ammo : undefined);
+    $('ammo').value = wantAmmo === '' ? '' : (an.ammo.some((a) => a.id === wantAmmo) ? wantAmmo : (an.defaultAmmo || ''));
+    if ($('ammo').selectedIndex < 0) $('ammo').selectedIndex = 0;
+    for (const k of ['sight', 'tactical', 'foregrip', 'magazine', 'magMalf', 'suppressor', 'bipod']) if (keep[k] != null) { $(k).value = keep[k]; if ($(k).selectedIndex < 0) $(k).selectedIndex = 0; }
+    updateFavButtons();
+    const cats = new Map();
+    for (const m of an.mods) cats.set(m.cat, m.catName);
+    $('modCat').innerHTML = '<option value="">Alle Kategorien (' + an.mods.length + ')</option>' +
+      [...cats].sort((a, b) => a[1].localeCompare(b[1])).map(([c, n]) => '<option value="' + c + '">' + esc(n) + '</option>').join('');
+    compute();
+    renderMods();
+  }
+
+  const parseSel = (v, kind) => (!v ? null : v === 'fav' ? { ids: favs[kind] } : v === 'any' ? { any: true } : v.startsWith('cat:') ? { cat: v.slice(4) } : { id: v.slice(3) });
+
+  function readOpts() {
+    const mv = $('magazine').value;
+    return {
+      graph: an.graph,
+      blacklist: blacklist.map((b) => b.id),
+      wR: +$('wR').value, wE: +$('wE').value, wG: +$('wG').value,
+      sight: parseSel($('sight').value, 'sight'), tactical: parseSel($('tactical').value, 'tactical'),
+      foregrip: $('foregrip').value === 'none' ? { forbid: true } : parseSel($('foregrip').value, 'foregrip'),
+      suppressor: $('suppressor').value, bipod: $('bipod').value,
+      minErgo: $('minErgo').value === '' ? null : +$('minErgo').value,
+      maxWeight: $('maxWeight').value === '' ? null : +$('maxWeight').value,
+      ammo: $('ammo').value || null,
+      magazine: !mv ? { mode: 'none' } : mv.startsWith('auto:') ? { mode: 'auto', minCap: +mv.slice(5), maxMalf: $('magMalf').value === '' ? null : +$('magMalf').value } : { mode: 'id', id: mv.slice(3) },
+      avail: { enabled: $('avEnabled').checked, maxLL: +$('avLL').value, flea: $('avFlea').checked, tasks: $('avTasks').checked, traderLL: readTraderLL(), noArena: $('avNoArena').checked },
+    };
+  }
+
+  function compute() {
+    if (!db || !an) return;
+    for (const k of ['wR', 'wE', 'wG']) $(k + 'v').textContent = $(k).value;
+    const key = [$('wR').value, $('wE').value, $('wG').value].join(',');
+    document.querySelectorAll('#presets button').forEach((b) => {
+      const p = b.dataset.p.split(',').map(Number), c = key.split(',').map(Number);
+      const mx = Math.max(...c) || 1, pm = Math.max(...p);
+      b.classList.toggle('active', p.every((x, i) => Math.abs(x / pm - c[i] / mx) < 1e-9));
+    });
+    const opts = readOpts();
+    store.set({
+      weapon: curWeapon, wR: opts.wR, wE: opts.wE, wG: opts.wG, sight: $('sight').value, tactical: $('tactical').value,
+      suppressor: $('suppressor').value, bipod: $('bipod').value, magazine: $('magazine').value, mode: $('mode').value,
+      minErgo: $('minErgo').value, maxWeight: $('maxWeight').value,
+      avEnabled: opts.avail.enabled, avLL: opts.avail.maxLL, avFlea: opts.avail.flea, avTasks: opts.avail.tasks, traderLL: opts.avail.traderLL, avNoArena: opts.avail.noArena,
+    });
+    try { history.replaceState(null, '', '#weapon=' + curWeapon); } catch (e) { /* egal */ }
+    updateFavButtons();
+    const res = Builder.optimizeConstrained(db, curWeapon, opts);
+    lastRes = res;
+    const limited = opts.minErgo != null || opts.maxWeight != null;
+    // Alternativen: gleiche Vorgaben, andere Recoil/Ergo-Gewichtung
+    const alts = [];
+    if (res.ok && !limited) {
+      const seen = new Set();
+      for (const [r, e] of [[1, 0], [1, 0.1], [1, 0.25], [1, 0.5], [1, 1], [0.5, 1], [0.25, 1], [0.1, 1], [0, 1]]) {
+        const a = Builder.optimize(db, curWeapon, Object.assign({}, opts, { wR: r * 10, wE: e * 10, maxMs: 800 }));
+        if (!a.ok) continue;
+        const k = Math.round(a.stats.recoilV) + '|' + a.stats.ergo;
+        if (seen.has(k)) continue;
+        seen.add(k);
+        alts.push({ r: r * 10, e: e * 10, s: a.stats });
+      }
+    }
+    renderBuild(res, alts);
+  }
+
+  function quality(res) {
+    const c = res.constraint;
+    if (c && !c.exact) {
+      const lim = [c.minErgo != null ? 'Ergo ≥ ' + c.minErgo : null, c.maxWeight != null ? 'Gewicht ≤ ' + c.maxWeight + ' kg' : null].filter(Boolean).join(', ');
+      if (res.proven) return '<span class="good">optimal mit ' + lim + ' (bewiesen)</span>';
+      return '<span class="muted">hält ' + lim + ' ein – guter, aber nicht garantiert bester Build' +
+        (c.gapRecoil != null && isFinite(c.gapRecoil) ? ' (höchstens ~' + Math.max(1, Math.ceil(c.gapRecoil)) + ' Recoil-Punkte vom Optimum)' : '') + '</span>';
+    }
+    return res.proven ? '<span class="good">optimal für diese Gewichtung (bewiesen)</span>' : '<span class="bad">Suchlimit erreicht – bester gefundener Build, evtl. nicht optimal</span>';
+  }
+
+  function renderBuild(res, alts, savedInfo) {
+    const w = db.weapons.find((x) => x.id === curWeapon);
+    let h = '';
+    if (!res.ok) {
+      $('buildOut').innerHTML = '<div class="warn">' + esc(res.error) + '</div>' +
+        (blacklist.length ? '<div class="note">Hinweis: ' + blacklist.length + ' Teil(e) stehen auf der Blacklist (links unten) – evtl. fehlt dadurch ein nötiges Teil.</div>' : '');
+      return;
+    }
+    const s = res.stats, b = res.base, p = res.preset;
+    const cmp = (val, ref, lowerBetter) => {
+      if (ref == null) return '';
+      const d = val - ref;
+      if (Math.abs(d) < 0.05) return '<span class="muted">wie Standard-Preset</span>';
+      const good = lowerBetter ? d < 0 : d > 0;
+      return '<span class="' + (good ? 'good' : 'bad') + '">' + (d > 0 ? '+' : '') + (Math.round(d * 10) / 10) + '</span> ggü. Preset (' + ref + ')';
+    };
+    if (savedInfo) h += '<div class="banner">Gespeicherter Build „' + esc(savedInfo.name) + '“ vom ' + esc(new Date(savedInfo.date).toLocaleDateString('de-DE')) +
+      ' – Teile und Preise wie beim Speichern. Sobald du links etwas änderst, wird neu berechnet.</div>';
+    h += '<div class="hero">' + img(w.image, '') + '<div><div class="t">' + esc(w.name) + '</div><div class="note" style="margin:2px 0 0">Bild zeigt das Standard-Preset, nicht den berechneten Build.</div></div></div>';
+    // Gewicht gegen das Standard-Preset vergleichen: mit dessen (leerem) Magazin, wenn der Build ein Magazin hat, sonst ohne
+    let weightCmp = 'Waffe nackt ' + b.weight.toFixed(2) + ' kg';
+    if (p && p.weight != null) {
+      const hasMag = res.parts.some((x) => x.slot === 'mod_magazine');
+      const ref = hasMag ? p.weight : p.weightNoMag;
+      const dw = s.weight - (s.ammoWeight || 0) - ref;
+      weightCmp = (Math.abs(dw) < 0.005 ? '<span class="muted">wie Standard-Preset</span>' : '<span class="' + (dw < 0 ? 'good' : 'bad') + '">' + (dw > 0 ? '+' : '') + dw.toFixed(2) + ' kg</span> ggü. Preset') +
+        ' (' + ref.toFixed(2) + ' kg' + (hasMag ? '' : ', ohne Magazin') + ')';
+    }
+    const ammoNote = s.ammo && s.ammo.rec ? ' · Munition ' + fmtPct(s.ammo.rec) : '';
+    h += '<div class="tiles">';
+    h += '<div class="tile"><div class="k">Recoil vertikal</div><div class="v">' + Math.round(s.recoilV) + '</div><div class="d">' + cmp(Math.round(s.recoilV), p && p.recoilV, true) + ammoNote + '</div></div>';
+    h += '<div class="tile"><div class="k">Recoil horizontal</div><div class="v">' + Math.round(s.recoilH) + '</div><div class="d">' + cmp(Math.round(s.recoilH), p && p.recoilH, true) + '</div></div>';
+    h += '<div class="tile"><div class="k">Ergonomie</div><div class="v">' + (Math.round(s.ergo * 10) / 10) + '</div><div class="d">' +
+      (s.ergo > 100 ? 'im Spiel bei 100 gedeckelt' : cmp(s.ergo, p && p.ergo, false)) + '</div></div>';
+    h += '<div class="tile"><div class="k">Gewicht</div><div class="v">' + s.weight.toFixed(2) + ' kg</div><div class="d">' + weightCmp + (s.ammoWeight ? ' · ' + Math.round(s.ammoWeight * 1000) + ' g Munition im Magazin' : '') + '</div></div>';
+    if (s.moa != null) {
+      const dm = p && p.moa != null ? s.moa - p.moa : null;
+      h += '<div class="tile"><div class="k">Präzision</div><div class="v">' + s.moa.toFixed(2) + ' MOA</div><div class="d">' +
+        (dm == null ? '' : Math.abs(dm) < 0.005 ? '<span class="muted">wie Standard-Preset</span>' : '<span class="' + (dm < 0 ? 'good' : 'bad') + '">' + (dm > 0 ? '+' : '') + dm.toFixed(2) + '</span> ggü. Preset (' + p.moa + ')') +
+        (s.accuracy ? ' · Teile ' + fmtPct(s.accuracy) : '') +
+        (s.ammo && s.ammo.acc ? ' · mit Munition ca. ' + s.moaAmmo.toFixed(2) : '') + '</div></div>';
+    }
+    h += '<div class="tile"><div class="k">Teile-Preis</div><div class="v">' + fmtRub(s.price) + '</div><div class="d">' +
+      (s.unpriced ? s.unpriced + ' Teil(e) ohne Preis' : res.parts.length + ' Teile, ohne Waffe') + '</div></div>';
+    h += '</div>';
+
+    h += '<div class="note">' + esc(w.name) + (s.ammo ? ' · Munition: ' + esc(s.ammo.name) : '') + ' · Recoil-Summe Teile ' + fmtPct(s.recoilSum) + ' · ' + res.modCount + ' mögliche Mods · ' +
+      quality(res) + ' · ' + (res.runs ? res.runs + ' Durchläufe' : res.explored + ' Suchschritte') + ', ' + res.ms + ' ms</div>';
+    if (s.ergo > 100) h += '<div class="note">Hinweis: Ergo über 100 bringt im Spiel nichts mehr. Tipp: Ergo-Regler auf 0, Recoil-Regler hoch und links „Ergo mindestens“ setzen (z. B. 60) – dann wird der Rest in weniger Recoil gesteckt.</div>';
+
+    if (alts.length > 1) {
+      h += '<h2 style="font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:14px 0 8px">Alternativen (Recoil ↔ Ergo, gleiche Pflichtteile)</h2><div class="chips" style="margin-bottom:14px">';
+      for (const a of alts) {
+        const act = Math.round(a.s.recoilV) === Math.round(s.recoilV) && a.s.ergo === s.ergo;
+        h += '<button class="' + (act ? 'active' : '') + '" data-alt="' + a.r + ',' + a.e + '">Recoil ' + Math.round(a.s.recoilV) + ' · Ergo ' + (Math.round(a.s.ergo * 10) / 10) + ' · ' + a.s.weight.toFixed(2) + ' kg</button>';
+      }
+      h += '</div>';
+    }
+
+    h += '<div class="tablewrap"><table><thead><tr><th>Slot</th><th>Teil</th><th class="num">Recoil</th><th class="num">Ergo</th><th class="num">Gewicht</th><th class="num">Preis</th><th>Quelle</th><th></th></tr></thead><tbody>';
+    const tagName = { sight: 'Visier', tactical: 'Laser/Lampe', suppressor: 'Schalldämpfer', bipod: 'Zweibein', foregrip: 'Foregrip' };
+    for (const part of res.parts) {
+      const ind = part.depth ? '<span class="tree">' + '&nbsp;&nbsp;&nbsp;'.repeat(part.depth - 1) + '└ </span>' : '';
+      h += '<tr><td class="slot">' + esc(part.slot.replace(/^mod_/, '')) + '</td>' +
+        '<td class="name">' + ind + img(part.icon, 'ico') + '<a href="' + esc(part.link || '#') + '" target="_blank" rel="noopener">' + esc(part.name) + '</a>' +
+        (part.feature ? '<span class="tag">' + tagName[part.feature] + '</span>' : '') + '</td>' +
+        '<td class="num ' + (part.rec < 0 ? 'good' : part.rec > 0 ? 'bad' : 'muted') + '">' + fmtPct(part.rec) + '</td>' +
+        '<td class="num ' + (part.ergo > 0 ? 'good' : part.ergo < 0 ? 'bad' : 'muted') + '">' + fmtNum(part.ergo) + '</td>' +
+        '<td class="num"' + (part.loaded ? ' title="volles Magazin inkl. Munition"' : '') + '>' + Math.round(part.weight * 1000) + ' g' + (part.loaded ? ' (voll)' : '') + '</td>' +
+        '<td class="num">' + (part.price ? fmtRub(part.price.price) : '–') + '</td>' +
+        '<td class="slot">' + (part.price ? esc(part.price.source) : (part.inPreset ? 'im Standard-Preset' : 'nicht kaufbar')) + '</td>' +
+        '<td><button class="bl" data-bl="' + part.id + '" title="Dieses Teil sperren (Blacklist) und neu berechnen">✕</button></td></tr>';
+    }
+    h += '</tbody></table></div>';
+    const defName = w.shortName + ' · Recoil ' + Math.round(s.recoilV) + ' · Ergo ' + (Math.round(s.ergo * 10) / 10);
+    h += '<div class="saverow"><input type="text" id="saveName" maxlength="60" placeholder="' + esc(defName) + '" data-default="' + esc(defName) + '">' +
+      '<button id="saveBuild">Build speichern</button><button id="copyBuild">Build als Text kopieren</button></div>';
+    $('buildOut').innerHTML = h;
+  }
+
+  function renderSaved() {
+    $('savedTabBtn').textContent = 'Gespeichert' + (builds.length ? ' (' + builds.length + ')' : '');
+    if (!builds.length) {
+      $('savedOut').innerHTML = '<div class="note">Noch nichts gespeichert. Im Tab „Build“ unten auf „Build speichern“ klicken.</div>';
+      return;
+    }
+    let h = '';
+    for (const b of builds) {
+      const st = b.res.stats;
+      h += '<div class="saved" data-id="' + b.id + '">' + img(b.icon, '') +
+        '<div class="info"><b>' + esc(b.name) + '</b><div class="note" style="margin:2px 0 0">' + esc(b.weaponName) + ' · Recoil ' + Math.round(st.recoilV) + ' / ' + Math.round(st.recoilH) +
+        ' · Ergo ' + (Math.round(st.ergo * 10) / 10) + ' · ' + st.weight.toFixed(2) + ' kg · ' + fmtRub(st.price) + ' · ' + b.res.parts.length + ' Teile · ' +
+        esc(new Date(b.date).toLocaleDateString('de-DE')) + '</div></div>' +
+        '<div class="acts"><button data-act="view" title="Genau diesen Build mit seinen Teilen anzeigen">Anzeigen</button>' +
+        '<button data-act="reopt" title="Gleiche Vorgaben mit den aktuellen Daten neu berechnen">Neu optimieren</button>' +
+        '<button data-act="del">Löschen</button></div></div>';
+    }
+    $('savedOut').innerHTML = h;
+  }
+
+  function showTab(name) {
+    document.querySelectorAll('.tabs button').forEach((x) => x.classList.toggle('active', x.dataset.tab === name));
+    for (const t of ['build', 'mods', 'saved']) $('tab-' + t).classList.toggle('hidden', t !== name);
+  }
+
+  function applySettings(st) {
+    for (const k of ['wR', 'wE', 'wG', 'minErgo', 'maxWeight']) if (st[k] != null) $(k).value = st[k];
+    if (st.avEnabled != null) $('avEnabled').checked = st.avEnabled;
+    if (st.avLL) $('avLL').value = st.avLL;
+    if (st.avFlea != null) $('avFlea').checked = st.avFlea;
+    if (st.avTasks != null) $('avTasks').checked = st.avTasks;
+    if (st.avNoArena != null) $('avNoArena').checked = st.avNoArena;
+    setTraderLL(st.traderLL);
+    store.set(Object.assign(store.get(), st)); // Visier/Laser/Magazin usw. stellt selectWeapon(…, true) daraus wieder her
+  }
+
+  function buildText() {
+    const res = lastRes;
+    if (!res || !res.ok) return '';
+    const w = db.weapons.find((x) => x.id === curWeapon);
+    const s = res.stats;
+    const lines = [w.name, 'Recoil ' + Math.round(s.recoilV) + ' / ' + Math.round(s.recoilH) + ' · Ergo ' + s.ergo + ' · ' + s.weight.toFixed(2) + ' kg · ' + fmtRub(s.price), ''];
+    for (const p of res.parts) lines.push('  '.repeat(p.depth) + '- ' + p.name);
+    return lines.join('\n');
+  }
+
+  function renderMods() {
+    if (!an) return;
+    const cat = $('modCat').value, q = $('modSearch').value.trim().toLowerCase();
+    const av = readOpts().avail;
+    let rows = an.mods.filter((m) => (!cat || m.cat === cat) && (!q || m.name.toLowerCase().includes(q)));
+    rows = rows.map((m) => ({ m, price: Builder.priceOf(m.item, av) }));
+    const val = { name: (r) => r.m.name, cat: (r) => r.m.catName, rec: (r) => r.m.rec, ergo: (r) => r.m.ergo, weight: (r) => r.m.weight, price: (r) => (r.price ? r.price.price : Infinity) }[modSort.key];
+    rows.sort((a, b) => { const x = val(a), y = val(b); return (x < y ? -1 : x > y ? 1 : a.m.name.localeCompare(b.m.name)) * modSort.dir; });
+    $('modCount').textContent = rows.length + ' Mods · Klick auf eine Spalte sortiert';
+    const th = (k, label, num) => '<th class="sort' + (num ? ' num' : '') + '" data-sort="' + k + '">' + label + (modSort.key === k ? (modSort.dir > 0 ? ' ▲' : ' ▼') : '') + '</th>';
+    let h = '<thead><tr>' + th('name', 'Mod') + th('cat', 'Kategorie') + th('rec', 'Recoil', 1) + th('ergo', 'Ergo', 1) + th('weight', 'Gewicht', 1) + th('price', 'Preis', 1) + '<th>Quelle</th><th>Für Builds sperren</th></tr></thead><tbody>';
+    for (const r of rows.slice(0, 800)) { // loading="lazy" hält die Bildlast klein
+      const m = r.m;
+      const blk = isBlack(m.id);
+      h += '<tr' + (blk ? ' class="blocked"' : '') + '><td class="name">' + img(m.icon, 'ico') + '<a href="' + esc(m.link || '#') + '" target="_blank" rel="noopener">' + esc(m.name) + '</a></td><td class="slot">' + esc(m.catName) + '</td>' +
+        '<td class="num ' + (m.rec < 0 ? 'good' : m.rec > 0 ? 'bad' : 'muted') + '">' + fmtPct(m.rec) + '</td>' +
+        '<td class="num ' + (m.ergo > 0 ? 'good' : m.ergo < 0 ? 'bad' : 'muted') + '">' + fmtNum(m.ergo) + '</td>' +
+        '<td class="num">' + Math.round(m.weight * 1000) + ' g</td><td class="num">' + (r.price ? fmtRub(r.price.price) : '–') + '</td><td class="slot">' + (r.price ? esc(r.price.source) : '') + '</td>' +
+        '<td style="text-align:center"><input type="checkbox" data-blk="' + m.id + '"' + (blk ? ' checked' : '') + ' title="Für Builds sperren" style="width:auto;accent-color:var(--bad)"></td></tr>';
+    }
+    $('modTable').innerHTML = h + '</tbody>';
+  }
+
+  // --- Events
+  let timer = null;
+  const later = () => { clearTimeout(timer); timer = setTimeout(() => { compute(); renderMods(); }, 60); };
+  for (const id of ['wR', 'wE', 'wG']) $(id).addEventListener('input', later);
+  for (const id of ['sight', 'tactical', 'foregrip', 'ammo', 'magMalf', 'suppressor', 'bipod', 'magazine', 'avEnabled', 'avLL', 'avFlea', 'avTasks', 'avNoArena', 'minErgo', 'maxWeight']) $(id).addEventListener('change', later);
+  for (const btn of ['favSight', 'favTactical', 'favForegrip']) $(btn).addEventListener('click', () => {
+    const kind = $(btn).dataset.kind, v = $(kind).value;
+    if (!v.startsWith('id:')) return;
+    const id = v.slice(3), k = favs[kind].indexOf(id);
+    if (k >= 0) favs[kind].splice(k, 1); else favs[kind].push(id);
+    saveFavs();
+    selectWeapon(curWeapon, false); // Listen neu aufbauen, Auswahl bleibt
+  });
+  $('avLL').addEventListener('change', () => { document.querySelectorAll('#traderLevels select').forEach((s) => { s.value = $('avLL').value; }); });
+  $('traderLevels').addEventListener('change', later);
+  $('weaponList').addEventListener('click', (e) => {
+    const b = e.target.closest('button.w');
+    if (b) selectWeapon(b.dataset.id, false);
+  });
+  $('weaponList').addEventListener('toggle', (e) => {
+    if ($('weaponFilter').value.trim() || !e.target.dataset || !e.target.dataset.cat) return;
+    if (e.target.open) openCats.add(e.target.dataset.cat); else openCats.delete(e.target.dataset.cat);
+  }, true);
+  $('weaponFilter').addEventListener('input', () => {
+    const list = fillWeapons();
+    if (list.length === 1 && list[0].id !== curWeapon) selectWeapon(list[0].id, false);
+  });
+  $('presets').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    const [r, er, g] = b.dataset.p.split(',').map(Number);
+    $('wR').value = r * 5; $('wE').value = er * 5; $('wG').value = g * 5; compute();
+  });
+  $('buildOut').addEventListener('click', (e) => {
+    const blBtn = e.target.closest('[data-bl]');
+    if (blBtn) { setBlack(blBtn.dataset.bl, true); return; }
+    if (e.target.id === 'saveBuild') {
+      if (!lastRes || !lastRes.ok) return;
+      const w = db.weapons.find((x) => x.id === curWeapon);
+      const inp = $('saveName');
+      builds.unshift({
+        id: Date.now(), name: inp.value.trim() || inp.dataset.default, weapon: curWeapon, weaponName: w.name, icon: w.icon,
+        mode: $('mode').value, date: new Date().toISOString(), res: lastRes, settings: store.get(),
+      });
+      const ok = saveBuilds();
+      renderSaved();
+      e.target.textContent = ok ? 'Gespeichert ✓' : 'Speichern fehlgeschlagen';
+      setTimeout(() => { if (e.target.isConnected) e.target.textContent = 'Build speichern'; }, 1500);
+      return;
+    }
+    const alt = e.target.closest('[data-alt]');
+    if (alt) { const [r, er] = alt.dataset.alt.split(',').map(Number); $('wR').value = r; $('wE').value = er; compute(); return; }
+    if (e.target.id === 'copyBuild') {
+      const txt = buildText();
+      (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(
+        () => { e.target.textContent = 'Kopiert ✓'; setTimeout(() => { e.target.textContent = 'Build als Text kopieren'; }, 1500); },
+        () => { window.prompt('Build kopieren:', txt); });
+    }
+  });
+  document.querySelector('.tabs').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    showTab(b.dataset.tab);
+  });
+  $('savedOut').addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-act]'); if (!btn || !db) return;
+    const id = +btn.closest('.saved').dataset.id;
+    const b = builds.find((x) => x.id === id); if (!b) return;
+    if (btn.dataset.act === 'del') {
+      if (btn.dataset.armed) { builds = builds.filter((x) => x.id !== id); saveBuilds(); renderSaved(); }
+      else { btn.dataset.armed = '1'; btn.textContent = 'Wirklich löschen?'; }
+      return;
+    }
+    if (!db.weapons.some((w) => w.id === b.weapon)) { btn.textContent = 'Waffe nicht in den Daten'; return; }
+    applySettings(b.settings || {});
+    $('weaponFilter').value = '';
+    selectWeapon(b.weapon, true);
+    if (btn.dataset.act === 'view') { lastRes = b.res; renderBuild(b.res, [], b); }
+    showTab('build');
+  });
+  $('modCat').addEventListener('change', renderMods);
+  $('modSearch').addEventListener('input', renderMods);
+  $('modTable').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-bl],[data-unbl]');
+    if (b) setBlack(b.dataset.bl || b.dataset.unbl, !!b.dataset.bl);
+  });
+  $('modTable').addEventListener('change', (e) => {
+    const c = e.target.closest('[data-blk]');
+    if (c) setBlack(c.dataset.blk, c.checked);
+  });
+  $('blackList').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-unbl]');
+    if (b) { setBlack(b.dataset.unbl, false); return; }
+    if (e.target.id === 'blackClear') { const ids = blacklist.map((x) => x.id); blacklist = []; setBlack(ids[0], false); }
+  });
+  $('modTable').addEventListener('click', (e) => {
+    const th = e.target.closest('th[data-sort]'); if (!th) return;
+    const k = th.dataset.sort;
+    modSort = { key: k, dir: modSort.key === k ? -modSort.dir : (k === 'ergo' ? -1 : 1) };
+    renderMods();
+  });
+  $('mode').addEventListener('change', () => load(false));
+  $('reload').addEventListener('click', () => load(true));
+
+  // --- gespeicherte Einstellungen
+  if (saved.mode) $('mode').value = saved.mode;
+  for (const k of ['wR', 'wE', 'wG']) if (saved[k] != null) $(k).value = saved[k];
+  if (saved.avEnabled != null) $('avEnabled').checked = saved.avEnabled;
+  if (saved.avLL) $('avLL').value = saved.avLL;
+  if (saved.avFlea != null) $('avFlea').checked = saved.avFlea;
+  if (saved.avTasks != null) $('avTasks').checked = saved.avTasks;
+  if (saved.avNoArena != null) $('avNoArena').checked = saved.avNoArena;
+  if (saved.minErgo != null) $('minErgo').value = saved.minErgo;
+  if (saved.maxWeight != null) $('maxWeight').value = saved.maxWeight;
+  renderSaved();
+  renderBlack();
+  load(false);
+})();
+</script>
+</body>
+</html>
